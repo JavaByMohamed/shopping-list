@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Shared Grocery List",
+    "slug": "shared-grocery-list",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.mohamed.sharedgrocerylist",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "edgeToEdgeEnabled": true,
+      "package": "com.mohamed.sharedgrocerylist"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "4cbff58a-1141-409a-b285-a7d131d551be"
+      }
+    }
+  }
+}
