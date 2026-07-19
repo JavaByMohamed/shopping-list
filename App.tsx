@@ -18,6 +18,7 @@ import { useSharedList, type HouseholdCatalogEntry } from "./src/hooks/useShared
 import type { GroceryItem, Unit } from "./src/types";
 
 const units: Unit[] = ["piece", "liter", "kg"];
+const PLACEHOLDER_COLOR = "#7d8798";
 const DOWNLOAD_LINKS = {
   ios: "https://example.com/ios-download",
   androidApk:
@@ -227,6 +228,7 @@ export default function App() {
           <TextInput
             style={styles.input}
             placeholder="Your name"
+            placeholderTextColor={PLACEHOLDER_COLOR}
             autoCapitalize="words"
             value={memberName}
             onChangeText={setMemberName}
@@ -234,6 +236,7 @@ export default function App() {
           <TextInput
             style={styles.input}
             placeholder="Custom household code (optional)"
+            placeholderTextColor={PLACEHOLDER_COLOR}
             autoCapitalize="characters"
             value={customCode}
             onChangeText={setCustomCode}
@@ -241,6 +244,7 @@ export default function App() {
           <TextInput
             style={styles.input}
             placeholder="Household code (to join)"
+            placeholderTextColor={PLACEHOLDER_COLOR}
             autoCapitalize="characters"
             value={joinCode}
             onChangeText={setJoinCode}
@@ -301,12 +305,14 @@ export default function App() {
             <TextInput
               style={styles.input}
               placeholder="Product name"
+              placeholderTextColor={PLACEHOLDER_COLOR}
               value={itemName}
               onChangeText={setItemName}
             />
             <TextInput
               style={styles.input}
               placeholder="Amount"
+              placeholderTextColor={PLACEHOLDER_COLOR}
               keyboardType="decimal-pad"
               value={amount}
               onChangeText={setAmount}
@@ -410,7 +416,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 8,
-    backgroundColor: "#ffffff"
+    backgroundColor: "#ffffff",
+    color: "#1f2937"
   },
   primaryButton: {
     borderRadius: 10,
