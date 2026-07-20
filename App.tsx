@@ -90,6 +90,7 @@ export default function App() {
     loading,
     householdId,
     householdCode,
+    householdName,
     catalog,
     startupError,
     items,
@@ -103,13 +104,15 @@ export default function App() {
   } = useSharedList();
 
   const [memberName, setMemberName] = useState("");
+  const [newHouseholdName, setNewHouseholdName] = useState("");
   const [customCode, setCustomCode] = useState("");
   const [joinCode, setJoinCode] = useState("");
   const [itemName, setItemName] = useState("");
   const [amount, setAmount] = useState("");
   const [unit, setUnit] = useState<Unit>("piece");
 
-  const canCreateOrJoin = memberName.trim().length > 1;
+  const canJoinHousehold = memberName.trim().length > 1;
+  const canCreateHousehold = canJoinHousehold && newHouseholdName.trim().length > 1;
   const canAddItem = itemName.trim().length > 0 && Number(amount) > 0;
 
   const householdCodeLabel = useMemo(() => {
@@ -121,9 +124,10 @@ export default function App() {
 
   const onCreateHousehold = async () => {
     try {
-      const code = await createHousehold(memberName.trim(), customCode.trim());
+      const code = await createHousehold(memberName.trim(), newHouseholdName.trim(), customCode.trim());
       Alert.alert("Household created", `Share this code with house members:\n${code}`);
       setJoinCode(code);
+      setNewHouseholdName("");
       setCustomCode("");
     } catch (error) {
       Alert.alert("Error", getErrorMessage(error, "Unable to create household."));
@@ -235,6 +239,14 @@ export default function App() {
           />
           <TextInput
             style={styles.input}
+            placeholder="Household/room name (for creating)"
+            placeholderTextColor={PLACEHOLDER_COLOR}
+            autoCapitalize="words"
+            value={newHouseholdName}
+            onChangeText={setNewHouseholdName}
+          />
+          <TextInput
+            style={styles.input}
             placeholder="Custom household code (optional)"
             placeholderTextColor={PLACEHOLDER_COLOR}
             autoCapitalize="characters"
@@ -250,16 +262,16 @@ export default function App() {
             onChangeText={setJoinCode}
           />
           <Pressable
-            disabled={!canCreateOrJoin || loading}
+            disabled={!canCreateHousehold || loading}
             onPress={onCreateHousehold}
-            style={[styles.primaryButton, (!canCreateOrJoin || loading) && styles.disabledButton]}
+            style={[styles.primaryButton, (!canCreateHousehold || loading) && styles.disabledButton]}
           >
             <Text style={styles.primaryButtonText}>Create household</Text>
           </Pressable>
           <Pressable
-            disabled={!canCreateOrJoin || loading}
+            disabled={!canJoinHousehold || loading}
             onPress={onJoinHousehold}
-            style={[styles.secondaryButton, (!canCreateOrJoin || loading) && styles.disabledButton]}
+            style={[styles.secondaryButton, (!canJoinHousehold || loading) && styles.disabledButton]}
           >
             <Text style={styles.secondaryButtonText}>Join household</Text>
           </Pressable>
@@ -269,6 +281,7 @@ export default function App() {
               {catalog.map((entry) => (
                 <View key={entry.householdCode} style={styles.catalogRow}>
                   <View style={styles.catalogInfo}>
+                    <Text style={styles.catalogName}>{entry.householdName}</Text>
                     <Text style={styles.catalogCode}>{entry.householdCode}</Text>
                     <Text style={styles.catalogMeta}>Last name: {entry.lastMemberName}</Text>
                   </View>
@@ -291,6 +304,7 @@ export default function App() {
       ) : (
         <View style={styles.content}>
           <View style={styles.card}>
+            <Text style={styles.householdName}>{householdName ?? "Household"}</Text>
             <Text style={styles.householdCode}>{householdCodeLabel}</Text>
             <Text style={styles.helperText}>Share this code with your house members.</Text>
             <Pressable style={styles.copyButton} onPress={onCopyCode}>
@@ -448,6 +462,10 @@ const styles = StyleSheet.create({
   householdCode: {
     fontWeight: "600"
   },
+  householdName: {
+    fontWeight: "700",
+    fontSize: 18
+  },
   helperText: {
     color: "#5c667a",
     marginTop: 4
@@ -554,6 +572,9 @@ const styles = StyleSheet.create({
   },
   catalogCode: {
     fontWeight: "700"
+  },
+  catalogName: {
+    fontWeight: "600"
   },
   catalogMeta: {
     color: "#6e7a91"

@@ -11,12 +11,14 @@ const CATALOG_STORAGE_KEY = "shared-grocery:catalog";
 type Session = {
   householdId: string;
   householdCode: string;
+  householdName: string;
   memberName: string;
 };
 
 export type HouseholdCatalogEntry = {
   householdId: string;
   householdCode: string;
+  householdName: string;
   lastMemberName: string;
   lastJoinedAt: string;
 };
@@ -42,6 +44,7 @@ function getErrorMessage(error: unknown, fallback: string) {
 export function useSharedList() {
   const [householdId, setHouseholdId] = useState<string | null>(null);
   const [householdCode, setHouseholdCode] = useState<string | null>(null);
+  const [householdName, setHouseholdName] = useState<string | null>(null);
   const [memberName, setMemberName] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<HouseholdCatalogEntry[]>([]);
   const [items, setItems] = useState<GroceryItem[]>([]);
@@ -106,7 +109,12 @@ export function useSharedList() {
 
         if (savedCatalog && mounted) {
           const parsedCatalog = JSON.parse(savedCatalog) as HouseholdCatalogEntry[];
-          setCatalog(parsedCatalog);
+          setCatalog(
+            parsedCatalog.map((entry) => ({
+              ...entry,
+              householdName: entry.householdName ?? entry.householdCode
+            }))
+          );
         }
 
         if (!savedSession || !mounted) {
@@ -116,6 +124,7 @@ export function useSharedList() {
         const parsed = JSON.parse(savedSession) as Session;
         setHouseholdId(parsed.householdId);
         setHouseholdCode(parsed.householdCode ?? parsed.householdId);
+        setHouseholdName(parsed.householdName ?? parsed.householdCode ?? parsed.householdId);
         setMemberName(parsed.memberName);
         await loadItems(parsed.householdId);
       } catch (error) {
@@ -172,7 +181,7 @@ export function useSharedList() {
   }, [householdId, loadItems]);
 
   const createHousehold = useCallback(
-    async (newMemberName: string, requestedJoinCode?: string) => {
+    async (newMemberName: string, newHouseholdName: string, requestedJoinCode?: string) => {
       if (!supabase) {
         throw new Error(
           "Missing Supabase environment variables. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY."
@@ -183,14 +192,18 @@ export function useSharedList() {
       try {
         const normalizedCustomCode = requestedJoinCode ? normalizeJoinCode(requestedJoinCode) : "";
         const joinCode = normalizedCustomCode || generateJoinCode();
+        const normalizedHouseholdName = newHouseholdName.trim();
         if (joinCode.length < 4 || joinCode.length > 20) {
           throw new Error("Household code must be 4-20 characters.");
+        }
+        if (normalizedHouseholdName.length < 2) {
+          throw new Error("Household name must be at least 2 characters.");
         }
 
         const { data, error } = await supabase
           .from("households")
-          .insert({ join_code: joinCode })
-          .select("id, join_code")
+          .insert({ join_code: joinCode, household_name: normalizedHouseholdName })
+          .select("id, join_code, household_name")
           .single();
 
         if (error) {
@@ -202,6 +215,7 @@ export function useSharedList() {
 
         const nextHouseholdId = data.id as string;
         const nextHouseholdCode = data.join_code as string;
+        const nextHouseholdName = data.household_name as string;
 
         const { error: memberError } = await supabase.from("household_members").insert({
           household_id: nextHouseholdId,
@@ -215,15 +229,18 @@ export function useSharedList() {
         const session: Session = {
           householdId: nextHouseholdId,
           householdCode: nextHouseholdCode,
+          householdName: nextHouseholdName,
           memberName: newMemberName
         };
         setHouseholdId(nextHouseholdId);
         setHouseholdCode(nextHouseholdCode);
+        setHouseholdName(nextHouseholdName);
         setMemberName(newMemberName);
         await saveSession(session);
         await upsertCatalogEntry({
           householdId: nextHouseholdId,
           householdCode: nextHouseholdCode,
+          householdName: nextHouseholdName,
           lastMemberName: newMemberName
         });
         await loadItems(nextHouseholdId);
@@ -252,7 +269,7 @@ export function useSharedList() {
 
         const { data, error } = await supabase
           .from("households")
-          .select("id, join_code")
+          .select("id, join_code, household_name")
           .eq("join_code", nextHouseholdCode)
           .single();
 
@@ -291,15 +308,18 @@ export function useSharedList() {
         const session: Session = {
           householdId: nextHouseholdId,
           householdCode: data.join_code as string,
+          householdName: (data.household_name as string) ?? (data.join_code as string),
           memberName: normalizedMemberName
         };
         setHouseholdId(nextHouseholdId);
         setHouseholdCode(data.join_code as string);
+        setHouseholdName((data.household_name as string) ?? (data.join_code as string));
         setMemberName(normalizedMemberName);
         await saveSession(session);
         await upsertCatalogEntry({
           householdId: nextHouseholdId,
           householdCode: data.join_code as string,
+          householdName: (data.household_name as string) ?? (data.join_code as string),
           lastMemberName: normalizedMemberName
         });
         await loadItems(nextHouseholdId);
@@ -359,6 +379,7 @@ export function useSharedList() {
     await AsyncStorage.removeItem(STORAGE_KEY);
     setHouseholdId(null);
     setHouseholdCode(null);
+    setHouseholdName(null);
     setMemberName(null);
     setItems([]);
   }, []);
@@ -392,12 +413,13 @@ export function useSharedList() {
       loading,
       householdId,
       householdCode,
+      householdName,
       memberName,
       catalog,
       startupError,
       items
     }),
-    [ready, loading, householdId, householdCode, memberName, catalog, startupError, items]
+    [ready, loading, householdId, householdCode, householdName, memberName, catalog, startupError, items]
   );
 
   return {

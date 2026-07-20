@@ -42,6 +42,8 @@ create extension if not exists "pgcrypto";
 
 create table if not exists public.households (
   id uuid primary key default gen_random_uuid(),
+  household_name text not null
+    check (char_length(trim(household_name)) >= 2),
   join_code text not null unique
     check (
       char_length(trim(join_code)) between 4 and 20
@@ -81,10 +83,18 @@ If you created tables before this update, run this migration too:
 
 ```sql
 alter table public.households add column if not exists join_code text;
+alter table public.households add column if not exists household_name text;
 
 update public.households
 set join_code = upper(substr(replace(id::text, '-', ''), 1, 8))
 where join_code is null;
+
+update public.households
+set household_name = join_code
+where household_name is null or char_length(trim(household_name)) = 0;
+
+alter table public.households
+alter column household_name set not null;
 
 create unique index if not exists households_join_code_unique on public.households(join_code);
 ```
