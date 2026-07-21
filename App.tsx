@@ -4,10 +4,12 @@ import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  FlatList,
+  KeyboardAvoidingView,
   Linking,
+  Platform,
   Pressable,
   SafeAreaView,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -98,6 +100,7 @@ export default function App() {
     joinHousehold,
     rejoinCatalogHousehold,
     removeCatalogHousehold,
+    renameHousehold,
     addItem,
     removeItem,
     leaveHousehold
@@ -107,6 +110,7 @@ export default function App() {
   const [newHouseholdName, setNewHouseholdName] = useState("");
   const [customCode, setCustomCode] = useState("");
   const [joinCode, setJoinCode] = useState("");
+  const [renameHouseholdName, setRenameHouseholdName] = useState("");
   const [itemName, setItemName] = useState("");
   const [amount, setAmount] = useState("");
   const [unit, setUnit] = useState<Unit>("piece");
@@ -190,6 +194,15 @@ export default function App() {
     await removeCatalogHousehold(entry.householdCode);
   };
 
+  const onRenameHousehold = async () => {
+    try {
+      await renameHousehold(renameHouseholdName.trim());
+      setRenameHouseholdName("");
+    } catch (error) {
+      Alert.alert("Error", getErrorMessage(error, "Unable to rename household."));
+    }
+  };
+
   const onDownloadIos = async () => {
     await openExternalLink(DOWNLOAD_LINKS.ios, "iOS");
   };
@@ -200,169 +213,213 @@ export default function App() {
 
   if (!ready) {
     return (
-      <SafeAreaView style={styles.centered}>
-        <ActivityIndicator />
+      <SafeAreaView style={styles.root}>
+        <View style={[styles.screenFrame, styles.centered]}>
+          <ActivityIndicator />
+        </View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <StatusBar style="auto" />
-      <Text style={styles.title}>Shared Grocery List</Text>
-      {startupError ? (
-        <View style={styles.errorCard}>
-          <Text style={styles.errorTitle}>Connection issue</Text>
-          <Text style={styles.errorText}>{startupError}</Text>
-        </View>
-      ) : null}
-      <View style={styles.downloadCard}>
-        <Text style={styles.downloadTitle}>Download app</Text>
-        <Text style={styles.downloadSubtitle}>Install directly from your links.</Text>
-        <Pressable style={styles.secondaryButton} onPress={onDownloadIos}>
-          <Text style={styles.secondaryButtonText}>Download for iOS</Text>
-        </Pressable>
-        <Pressable style={styles.secondaryButton} onPress={onDownloadAndroid}>
-          <Text style={styles.secondaryButtonText}>Download Android APK</Text>
-        </Pressable>
-      </View>
-      {!householdId ? (
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Join your house</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Your name"
-            placeholderTextColor={PLACEHOLDER_COLOR}
-            autoCapitalize="words"
-            value={memberName}
-            onChangeText={setMemberName}
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="Household/room name (for creating)"
-            placeholderTextColor={PLACEHOLDER_COLOR}
-            autoCapitalize="words"
-            value={newHouseholdName}
-            onChangeText={setNewHouseholdName}
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="Custom household code (optional)"
-            placeholderTextColor={PLACEHOLDER_COLOR}
-            autoCapitalize="characters"
-            value={customCode}
-            onChangeText={setCustomCode}
-          />
-          <TextInput
-            style={styles.input}
-            placeholder="Household code (to join)"
-            placeholderTextColor={PLACEHOLDER_COLOR}
-            autoCapitalize="characters"
-            value={joinCode}
-            onChangeText={setJoinCode}
-          />
-          <Pressable
-            disabled={!canCreateHousehold || loading}
-            onPress={onCreateHousehold}
-            style={[styles.primaryButton, (!canCreateHousehold || loading) && styles.disabledButton]}
+    <SafeAreaView style={styles.root}>
+      <StatusBar style="dark" />
+      <View style={styles.screenFrame}>
+        <KeyboardAvoidingView
+          style={styles.keyboardAvoiding}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          keyboardVerticalOffset={Platform.OS === "ios" ? 8 : 0}
+        >
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+            automaticallyAdjustKeyboardInsets
           >
-            <Text style={styles.primaryButtonText}>Create household</Text>
-          </Pressable>
-          <Pressable
-            disabled={!canJoinHousehold || loading}
-            onPress={onJoinHousehold}
-            style={[styles.secondaryButton, (!canJoinHousehold || loading) && styles.disabledButton]}
-          >
-            <Text style={styles.secondaryButtonText}>Join household</Text>
-          </Pressable>
-          {catalog.length > 0 ? (
-            <View style={styles.catalogSection}>
-              <Text style={styles.catalogTitle}>Previously joined</Text>
-              {catalog.map((entry) => (
-                <View key={entry.householdCode} style={styles.catalogRow}>
-                  <View style={styles.catalogInfo}>
-                    <Text style={styles.catalogName}>{entry.householdName}</Text>
-                    <Text style={styles.catalogCode}>{entry.householdCode}</Text>
-                    <Text style={styles.catalogMeta}>Last name: {entry.lastMemberName}</Text>
-                  </View>
-                  <View style={styles.catalogActions}>
-                    <Pressable style={styles.catalogActionButton} onPress={() => onRejoinCatalog(entry)}>
-                      <Text style={styles.catalogActionText}>Rejoin</Text>
-                    </Pressable>
-                    <Pressable
-                      style={[styles.catalogActionButton, styles.catalogRemoveButton]}
-                      onPress={() => onRemoveCatalog(entry)}
-                    >
-                      <Text style={[styles.catalogActionText, styles.catalogRemoveText]}>Remove</Text>
-                    </Pressable>
-                  </View>
-                </View>
-              ))}
+            <Text style={styles.title}>Shared Grocery List</Text>
+            {startupError ? (
+              <View style={styles.errorCard}>
+                <Text style={styles.errorTitle}>Connection issue</Text>
+                <Text style={styles.errorText}>{startupError}</Text>
+              </View>
+            ) : null}
+            <View style={styles.downloadCard}>
+              <Text style={styles.downloadTitle}>Download app</Text>
+              <Text style={styles.downloadSubtitle}>Install directly from your links.</Text>
+              <Pressable style={styles.secondaryButton} onPress={onDownloadIos}>
+                <Text style={styles.secondaryButtonText}>Download for iOS</Text>
+              </Pressable>
+              <Pressable style={styles.secondaryButton} onPress={onDownloadAndroid}>
+                <Text style={styles.secondaryButtonText}>Download Android APK</Text>
+              </Pressable>
             </View>
-          ) : null}
-        </View>
-      ) : (
-        <View style={styles.content}>
-          <View style={styles.card}>
-            <Text style={styles.householdName}>{householdName ?? "Household"}</Text>
-            <Text style={styles.householdCode}>{householdCodeLabel}</Text>
-            <Text style={styles.helperText}>Share this code with your house members.</Text>
-            <Pressable style={styles.copyButton} onPress={onCopyCode}>
-              <Text style={styles.copyButtonText}>Copy code</Text>
-            </Pressable>
-            <Pressable style={styles.linkButton} onPress={leaveHousehold}>
-              <Text style={styles.linkButtonText}>Leave household</Text>
-            </Pressable>
-          </View>
-          <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Add item</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Product name"
-              placeholderTextColor={PLACEHOLDER_COLOR}
-              value={itemName}
-              onChangeText={setItemName}
-            />
-            <TextInput
-              style={styles.input}
-              placeholder="Amount"
-              placeholderTextColor={PLACEHOLDER_COLOR}
-              keyboardType="decimal-pad"
-              value={amount}
-              onChangeText={setAmount}
-            />
-            <UnitPicker value={unit} onChange={setUnit} />
-            <Pressable
-              disabled={!canAddItem}
-              onPress={onAddItem}
-              style={[styles.primaryButton, !canAddItem && styles.disabledButton]}
-            >
-              <Text style={styles.primaryButtonText}>Add to shared list</Text>
-            </Pressable>
-          </View>
-          <View style={styles.listContainer}>
-            <Text style={styles.sectionTitle}>Live shared list</Text>
-            <FlatList
-              data={items}
-              keyExtractor={(item) => item.id}
-              renderItem={({ item }) => <GroceryRow item={item} onRemove={onRemoveItem} />}
-              ListEmptyComponent={
-                <Text style={styles.helperText}>No items yet. Add the first one.</Text>
-              }
-            />
-          </View>
-        </View>
-      )}
+            {!householdId ? (
+              <View style={styles.card}>
+                <Text style={styles.sectionTitle}>Join your house</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Your name"
+                  placeholderTextColor={PLACEHOLDER_COLOR}
+                  autoCapitalize="words"
+                  value={memberName}
+                  onChangeText={setMemberName}
+                />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Household/room name (for creating)"
+                  placeholderTextColor={PLACEHOLDER_COLOR}
+                  autoCapitalize="words"
+                  value={newHouseholdName}
+                  onChangeText={setNewHouseholdName}
+                />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Custom household code (optional)"
+                  placeholderTextColor={PLACEHOLDER_COLOR}
+                  autoCapitalize="characters"
+                  value={customCode}
+                  onChangeText={setCustomCode}
+                />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Household code (to join)"
+                  placeholderTextColor={PLACEHOLDER_COLOR}
+                  autoCapitalize="characters"
+                  value={joinCode}
+                  onChangeText={setJoinCode}
+                />
+                <Pressable
+                  disabled={!canCreateHousehold || loading}
+                  onPress={onCreateHousehold}
+                  style={[styles.primaryButton, (!canCreateHousehold || loading) && styles.disabledButton]}
+                >
+                  <Text style={styles.primaryButtonText}>Create household</Text>
+                </Pressable>
+                <Pressable
+                  disabled={!canJoinHousehold || loading}
+                  onPress={onJoinHousehold}
+                  style={[styles.secondaryButton, (!canJoinHousehold || loading) && styles.disabledButton]}
+                >
+                  <Text style={styles.secondaryButtonText}>Join household</Text>
+                </Pressable>
+                {catalog.length > 0 ? (
+                  <View style={styles.catalogSection}>
+                    <Text style={styles.catalogTitle}>Previously joined</Text>
+                    {catalog.map((entry) => (
+                      <View key={entry.householdCode} style={styles.catalogRow}>
+                        <View style={styles.catalogInfo}>
+                          <Text style={styles.catalogName}>{entry.householdName}</Text>
+                          <Text style={styles.catalogCode}>{entry.householdCode}</Text>
+                          <Text style={styles.catalogMeta}>Last name: {entry.lastMemberName}</Text>
+                        </View>
+                        <View style={styles.catalogActions}>
+                          <Pressable style={styles.catalogActionButton} onPress={() => onRejoinCatalog(entry)}>
+                            <Text style={styles.catalogActionText}>Rejoin</Text>
+                          </Pressable>
+                          <Pressable
+                            style={[styles.catalogActionButton, styles.catalogRemoveButton]}
+                            onPress={() => onRemoveCatalog(entry)}
+                          >
+                            <Text style={[styles.catalogActionText, styles.catalogRemoveText]}>Remove</Text>
+                          </Pressable>
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            ) : (
+              <View style={styles.content}>
+                <View style={styles.card}>
+                  <Text style={styles.householdName}>{householdName ?? "Household"}</Text>
+                  <Text style={styles.householdCode}>{householdCodeLabel}</Text>
+                  <Text style={styles.helperText}>Share this code with your house members.</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Rename household"
+                    placeholderTextColor={PLACEHOLDER_COLOR}
+                    autoCapitalize="words"
+                    value={renameHouseholdName}
+                    onChangeText={setRenameHouseholdName}
+                  />
+                  <Pressable
+                    style={[styles.secondaryButton, renameHouseholdName.trim().length < 2 && styles.disabledButton]}
+                    disabled={renameHouseholdName.trim().length < 2}
+                    onPress={onRenameHousehold}
+                  >
+                    <Text style={styles.secondaryButtonText}>Rename household</Text>
+                  </Pressable>
+                  <Pressable style={styles.copyButton} onPress={onCopyCode}>
+                    <Text style={styles.copyButtonText}>Copy code</Text>
+                  </Pressable>
+                  <Pressable style={styles.linkButton} onPress={leaveHousehold}>
+                    <Text style={styles.linkButtonText}>Leave household</Text>
+                  </Pressable>
+                </View>
+                <View style={styles.card}>
+                  <Text style={styles.sectionTitle}>Add item</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Product name"
+                    placeholderTextColor={PLACEHOLDER_COLOR}
+                    value={itemName}
+                    onChangeText={setItemName}
+                  />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Amount"
+                    placeholderTextColor={PLACEHOLDER_COLOR}
+                    keyboardType="decimal-pad"
+                    value={amount}
+                    onChangeText={setAmount}
+                  />
+                  <UnitPicker value={unit} onChange={setUnit} />
+                  <Pressable
+                    disabled={!canAddItem}
+                    onPress={onAddItem}
+                    style={[styles.primaryButton, !canAddItem && styles.disabledButton]}
+                  >
+                    <Text style={styles.primaryButtonText}>Add to shared list</Text>
+                  </Pressable>
+                </View>
+                <View style={styles.listContainer}>
+                  <Text style={styles.sectionTitle}>Live shared list</Text>
+                  {items.length === 0 ? (
+                    <Text style={styles.helperText}>No items yet. Add the first one.</Text>
+                  ) : (
+                    items.map((item) => (
+                      <GroceryRow key={item.id} item={item} onRemove={onRemoveItem} />
+                    ))
+                  )}
+                </View>
+              </View>
+            )}
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
+  root: {
+    flex: 1,
+    backgroundColor: "#e6ebf5",
+    padding: 10
+  },
+  screenFrame: {
     flex: 1,
     backgroundColor: "#f6f8fc",
+    borderRadius: 18,
+    overflow: "hidden",
     paddingHorizontal: 16,
     paddingTop: 8
+  },
+  keyboardAvoiding: {
+    flex: 1
+  },
+  scrollContent: {
+    paddingBottom: 24
   },
   centered: {
     flex: 1,
@@ -471,7 +528,6 @@ const styles = StyleSheet.create({
     marginTop: 4
   },
   listContainer: {
-    flex: 1,
     backgroundColor: "#ffffff",
     borderRadius: 12,
     borderColor: "#e6ebf3",

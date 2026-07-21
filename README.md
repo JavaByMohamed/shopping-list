@@ -107,6 +107,8 @@ For a real production deployment, enable RLS and use authenticated users:
 2. Add policies based on household membership.
 3. Add Supabase Auth (email magic link or phone OTP) and map users to households.
 
+If you use the in-app **rename household** feature with anonymous access, ensure an update policy exists on `public.households`.
+
 > Current app logic is optimized for fast launch and demo/prototype production bootstrapping. Strengthen RLS/auth before public release.
 
 ## 5. Build for stores

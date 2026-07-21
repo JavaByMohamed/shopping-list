@@ -375,6 +375,49 @@ export function useSharedList() {
     }
   }, [householdId, loadItems]);
 
+  const renameHousehold = useCallback(
+    async (nextName: string) => {
+      if (!supabase) {
+        throw new Error(
+          "Missing Supabase environment variables. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY."
+        );
+      }
+      if (!householdId || !householdCode || !memberName) {
+        throw new Error("You need to join a household first.");
+      }
+
+      const normalizedName = nextName.trim();
+      if (normalizedName.length < 2) {
+        throw new Error("Household name must be at least 2 characters.");
+      }
+
+      const { error } = await supabase
+        .from("households")
+        .update({ household_name: normalizedName })
+        .eq("id", householdId);
+
+      if (error) {
+        throw error;
+      }
+
+      setHouseholdName(normalizedName);
+      const session: Session = {
+        householdId,
+        householdCode,
+        householdName: normalizedName,
+        memberName
+      };
+      await saveSession(session);
+      await upsertCatalogEntry({
+        householdId,
+        householdCode,
+        householdName: normalizedName,
+        lastMemberName: memberName
+      });
+    },
+    [householdId, householdCode, memberName, saveSession, upsertCatalogEntry]
+  );
+
   const leaveHousehold = useCallback(async () => {
     await AsyncStorage.removeItem(STORAGE_KEY);
     setHouseholdId(null);
@@ -428,6 +471,7 @@ export function useSharedList() {
     joinHousehold,
     rejoinCatalogHousehold,
     removeCatalogHousehold,
+    renameHousehold,
     addItem,
     removeItem,
     leaveHousehold
